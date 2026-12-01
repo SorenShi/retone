@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReTone: Adapting Joint Impedance Beneath Frozen Humanoid Motion Trackers</title>
+<meta name="description" content="ReTone is a servo-level adapter that sets joint stiffness, damping and feed-forward torque beneath a frozen humanoid motion tracker: stiffer for weakness and load, softer for latency.">
+<meta name="theme-color" content="#4b3363">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ReTone: Adapting Joint Impedance Beneath Frozen Humanoid Motion Trackers">
+<meta property="og:description" content="A frozen humanoid tracker, a changed body, and a 50 Hz servo adapter that stiffens for weakness and softens for delay.">
+<meta property="og:image" content="media/hw/04.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%234b3363'/%3E%3Cpath d='M7 21c4 0 4-10 9-10s5 10 9 10' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/fonts.css?v=8b8ef24292">
+<link rel="stylesheet" href="assets/site.css?v=8b8ef24292">
+<script>
+/* Fill in a URL to turn the matching button into a live link. */
+window.RETONE_LINKS = { paper: "", code: "", benchmark: "" };
+</script>
+</head>
+<body>
+
+<noscript><p class="fallback" style="margin:12px">This page’s videos, telemetry and figures are interactive and need JavaScript.</p></noscript>
+
+<header class="topbar" id="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top">ReTone</a>
+    <nav aria-label="Sections">
+      <a href="#principles"><span class="n">01</span>Principles</a>
+      <a href="#method"><span class="n">02</span>Method</a>
+      <a href="#robot"><span class="n">03</span>Real robot</a>
+      <a href="#bodyshift"><span class="n">04</span>BodyShift</a>
+      <a href="#cite"><span class="n">05</span>Cite</a>
+    </nav>
+  </div>
+  <div class="progress" id="progress"></div>
+</header>
+
+<main id="top">
+
+<!-- ═══════════════════════════════════════════════════════════════ HERO -->
+<div class="hero">
+  <div class="wrap">
+    <div class="hero-meta">
+      <span class="label">Humanoid whole-body control · variable impedance</span>
+      <span class="label">Under review</span>
+    </div>
+    <h1><span class="re">Re</span>Tone</h1>
+    <p class="subtitle">Adapting Joint Impedance Beneath Frozen Humanoid Motion Trackers</p>
+
+    <div class="hero-grid">
+      <div>
+        <p class="thesis">A pretrained humanoid tracker is frozen. The body beneath it is not: actuators weaken, gains get retuned, payloads change, commands arrive late. <strong>ReTone is a servo-level adapter</strong> that sets each joint’s stiffness, damping and feed-forward torque every 20&nbsp;ms: stiffer for weakness and load, softer for delay. The tracker’s weights, observations and targets stay untouched.</p>
+        <!-- authors -->
+        <p class="byline" id="byline">Anonymous authors</p>
+        <div class="actions">
+          <a class="btn primary" data-link="paper" aria-disabled="true" href="#cite">Paper <span class="tag">soon</span></a>
+          <a class="btn" data-link="code" aria-disabled="true" href="#cite">Code <span class="tag">soon</span></a>
+          <a class="btn" data-link="benchmark" aria-disabled="true" href="#cite">BodyShift <span class="tag">soon</span></a>
+          <a class="btn" href="#cite">BibTeX</a>
+        </div>
+      </div>
+      <div>
+        <p class="label" style="margin:0 0 8px">Unitree G1 · same tracker, same motion · right leg at 40&nbsp;% torque</p>
+        <div id="hero-stage"><p class="fallback">Loading…</p></div>
+      </div>
+    </div>
+
+    <div class="keyfacts" id="keyfacts">
+      <div><div class="v"><span class="from">56.9 →</span> 79.6<small>%</small></div><div class="k">mean success on BodyShift across five frozen trackers, 15,238 scenarios each. Tuned fixed gains: 71.2&nbsp;%.</div></div>
+      <div><div class="v">−45.3<small>%</small></div><div class="k">joint jerk against tuned fixed gains (1,237 → 676&nbsp;rad/s³), below the original gains on every tracker.</div></div>
+      <div><div class="v">63.5<small>k</small> · 3.24<small>ms</small></div><div class="k">parameters and CPU time per 50&nbsp;Hz step. The tracker is never retrained.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ 01 PROBLEM + PRINCIPLES -->
+<section class="sec" id="principles">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx"><b>01</b> / Principles</div>
+      <h2>No single gain table survives <em>a changing body</em>.</h2>
+      <p class="lede">Weakness and payloads need more stiffness. Latency needs less. Doubling the PD gains rescues one and wrecks the other.</p>
+    </div>
+    <div class="cols" id="dilemma">
+      <div class="side">
+        <span class="label">Try it</span>
+        <p>One frozen tracker, three controllers. Pick a body shift, then play or drag the timeline.</p>
+      </div>
+      <div class="main">
+        <div class="row" style="margin-bottom:12px; justify-content:space-between">
+          <div class="seg" id="dilemma-tabs" role="group" aria-label="Body shift"></div>
+          <div class="legend" id="dilemma-legend"></div>
+        </div>
+        <div id="dilemma-stage"></div>
+        <div class="cap" id="dilemma-cap" style="border:0; padding:12px 0 0"></div>
+      </div>
+    </div>
+
+    <div class="p3">
+      <div class="pcard" id="p1">
+        <div class="pn">i</div>
+        <h3>Weakness is a slope error.</h3>
+        <p>A weak motor returns less torque for every error. Scaling the gains restores the slope. A 50&nbsp;Hz residual only fixes the sample instant.</p>
+        <figure class="fig">
+          <div class="f-head"><span class="label">Compensate with</span><div class="seg" id="slope-mode" role="group" aria-label="Compensation"></div></div>
+          <div class="f-ctl"><label>Actuator strength <b id="slope-rho-v">0.40</b><input type="range" id="slope-rho" min="0.2" max="1" step="0.01" value="0.4"></label></div>
+          <div class="f-plot"><div id="slope-fig"></div></div>
+          <div class="f-foot"><p id="slope-cap"></p></div>
+        </figure>
+      </div>
+      <div class="pcard" id="p2">
+        <div class="pn">ii</div>
+        <h3>Cap for delay first, then compensate.</h3>
+        <p>Delay limits how stiff a joint may be. A weak, delayed joint therefore gets a larger command and a softer delivered stiffness.</p>
+        <figure class="fig">
+          <div class="f-head"><span class="label">The joint is</span><div class="seg" id="rule-presets" role="group" aria-label="Presets"></div></div>
+          <div class="f-ctl two">
+            <label>Actuator strength <b id="rule-rho-v">0.40</b><input type="range" id="rule-rho" min="0.2" max="1" step="0.01" value="0.4"></label>
+            <label>Command latency <b id="rule-lat-v">30 ms</b><input type="range" id="rule-lat" min="0" max="40" step="1" value="30"></label>
+          </div>
+          <div class="f-plot"><div id="rule-fig"></div></div>
+          <div class="f-foot"><div class="rule-out" id="rule-out"></div></div>
+        </figure>
+      </div>
+      <div class="pcard" id="p3">
+        <div class="pn">iii</div>
+        <h3>Compensation erases its own evidence.</h3>
+        <p>Once a fault is compensated, the motion looks healthy again. An adapter that only watches the motion then lets go.</p>
+        <figure class="fig">
+          <div class="f-head"><span class="label">The adapter uses</span><div class="seg" id="erase-mode" role="group" aria-label="What the adapter may use"></div></div>
+          <div class="f-ctl"></div>
+          <div class="f-plot"><div id="erase-fig"></div></div>
+          <div class="f-foot"><p id="erase-cap"></p></div>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ 02 METHOD -->
+<section class="sec" id="method">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx"><b>02</b> / ReTone</div>
+      <h2>A tone layer decides what the motion needs. <em>A recurrent network</em> makes the changed robot deliver it.</h2>
+    </div>
+    <div class="method-fig">
+      <img src="media/fig/method.webp?v=8b8ef24292" width="2400" height="834" decoding="async" alt="ReTone architecture. A frozen tracker issues unchanged joint targets to the joint servos of a changed robot. ReTone's tone layer sets desired impedance from relative effort; its restoration network issues stiffness, damping and feed-forward torque from onboard evidence and efference copies. A privileged teacher supplies latency-capped labels in simulation.">
+    </div>
+    <div class="method-detail" id="method-detail">
+      <div><h4>Tone layer</h4><p>Sets the desired impedance from effort: stiffer under loads and faults.</p></div>
+      <div><h4>Restoration network</h4><p>Infers the hardware shift and outputs gains and feed-forward torque. 63.5k parameters, 3.24&nbsp;ms per step.</p></div>
+      <div><h4>Evidence</h4><p>Proprioception, drive torque, past commands, momentum residuals, forward-model error.</p></div>
+      <div><h4>Privileged teacher</h4><p>Simulation only. Caps impedance for delay, then masks the shift. Distilled with DAgger.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ 03 REAL ROBOT -->
+<div class="bench" id="robot">
+  <section class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="idx"><b>03</b> / Real robot</div>
+        <h2>On a Unitree G1: stiffness you can <em>watch change</em>.</h2>
+        <p class="lede">Every clip is aligned to its 50&nbsp;Hz telemetry. Drag the timeline and the stiffness follows the picture.</p>
+      </div>
+      <div class="hw">
+        <div class="story-tabs" id="hw-tabs" role="group" aria-label="Body shift"></div>
+        <div class="hw-sets" id="hw-sets" role="group" aria-label="Clips"></div>
+        <div id="hw-stage"></div>
+        <p class="cap" id="hw-note" style="border:0; padding:14px 0 0; font-size:15px"></p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ 05 BODYSHIFT -->
+<section class="sec" id="bodyshift">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx"><b>04</b> / Benchmark</div>
+      <h2><em>BodyShift</em>: five frozen trackers, 15,238 paired scenarios each.</h2>
+      <p class="lede">SONIC, ScaleBFM, HoloMotion, HGPT and SuperMimic* track 354 motions on a 29-joint Unitree G1 in MuJoCo while the body changes beneath them.</p>
+    </div>
+
+    <div class="cols">
+      <div class="side">
+        <span class="label">Scenario blocks</span>
+        <p><b>Robot state</b>: weakening, faults, drift, PD tables, friction, mass, derating, latency.</p>
+        <p><b>Disturbance</b>: loads, pushes, impacts, noise, drops.</p>
+        <p><b>Combined</b>: hardware shifts with loads or pushes.</p>
+      </div>
+      <div class="main">
+        <figure class="fig">
+          <div class="fig-head">
+            <span class="t">All scenarios, by tracker</span>
+            <div class="row">
+              <div class="seg" id="ov-compare" role="group" aria-label="Comparison"></div>
+              <div class="seg" id="ov-metric" role="group" aria-label="Metric"></div>
+            </div>
+          </div>
+          <div class="fig-body"><div class="legend" id="ov-legend" style="margin-bottom:6px"></div><div id="ov-fig"></div></div>
+        </figure>
+
+        <div class="block wide">
+          <figure class="fig">
+            <div class="fig-head"><span class="t">Success rate (%) by block and class</span><div class="legend" id="tb-legend"></div></div>
+            <div class="fig-body" style="overflow-x:auto"><div id="tb-fig"></div></div>
+          </figure>
+        </div>
+      </div>
+    </div>
+
+    <div class="cols block" id="gallery">
+      <div class="side">
+        <span class="label">Rollouts</span>
+        <p>Three trackers, five body shifts, a different motion each.</p>
+      </div>
+      <div class="main">
+        <div class="row" style="margin-bottom:12px; justify-content:space-between">
+          <div class="row">
+            <div class="seg" id="gal-tracker" role="group" aria-label="Tracker"></div>
+            <div class="seg" id="gal-cond" role="group" aria-label="Body shift"></div>
+          </div>
+          <div class="legend" id="gal-legend"></div>
+        </div>
+        <div id="gal-stage"></div>
+        <div class="cap" id="gal-cap" style="border:0; padding:12px 0 0"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ 06 CITE -->
+<section class="sec" id="cite">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="idx"><b>05</b> / Cite</div>
+      <h2>BibTeX</h2>
+    </div>
+    <div class="cols">
+      <div class="side"></div>
+      <div class="main">
+        <div style="position:relative">
+          <pre class="bib" id="bibtex">@inproceedings{retone,
+  title     = {Adapting Joint Impedance Beneath Frozen Humanoid Motion Trackers},
+  author    = {Anonymous},
+  booktitle = {Under review},
+  year      = {2026}
+}</pre>
+          <button class="bib-copy" id="bib-copy" type="button">Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot"><div class="wrap"><span>ReTone</span></div></footer>
+
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+<script defer src="assets/app.js?v=8b8ef24292"></script>
+</body>
+</html>
