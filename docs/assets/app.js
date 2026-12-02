@@ -211,7 +211,7 @@ function responsive(el, draw) {
 //   __retoneData("data/.../X.json", {...});
 // Every data and media URL carries the build id, so a browser never shows a stale copy of a file whose content
 // changed under the same name (re-encoded clip, new poster).  tools/bundle.py substitutes the id.
-const BUILD = "8b8ef24292";
+const BUILD = "eabcae0e7e";
 const asset = (url) => (BUILD.startsWith("__") ? url : `${url}?v=${BUILD}`);
 
 const waiting = new Map();
@@ -284,7 +284,7 @@ function createStage(root, cfg) {
   root.append(el);
 
   // ---------------------------------------------------------------- panes
-  const panesEl = h("div", { class: `panes n${panes.length}` });
+  const panesEl = h("div", { class: `panes n${panes.length}${cfg.wide ? " wide" : ""}` });
   el.append(panesEl);
   panesEl.style.setProperty("--n", String(panes.length));
   panesEl.style.setProperty("--ar", cfg.aspect || "1 / 1");
@@ -296,7 +296,7 @@ function createStage(root, cfg) {
     p.gaugeEl = h("b", { text: "" });
     p.verdictEl = h("span", { class: `st ${p.ok ? "ok" : "fail"}`, html: (p.ok ? ICON.ok : ICON.fail) });
     p.verdictEl.append(document.createTextNode(p.verdict || ""));
-    p.el = h("div", { class: `pane ${p.sim ? "sim" : ""}`, style: { "--c": p.color } },
+    p.el = h("div", { class: `pane ${p.sim ? "sim" : ""}`, style: { "--c": p.color }, "data-pane": String(panes.indexOf(p)) },
       h("div", { class: "vid" }, p.posterEl, p.video, h("div", { class: "stopped" })),
       h("div", { class: "cap-top" },
         h("div", {}, h("div", { class: "who" }, h("span", { class: "chip" }), p.title), p.sub ? h("div", { class: "what", text: p.sub }) : null),
@@ -322,6 +322,21 @@ function createStage(root, cfg) {
   el.append(h("div", { class: "transport" }, playBtn, clock,
     h("span", { class: "hint", text: cfg.hint || "Drag the strips to scrub · space to play" }), h("div", { class: "sp" }, speedBtns)));
 
+  // which clip a line belongs to: the same short label and colour sit on the clip, in the key and beside each readout;
+  // pointing at a clip (or at its readout) brings its lines forward
+  const labelled = panes.some((p) => p.short);
+  const focus = (i) => { if (i == null) delete el.dataset.focus; else el.dataset.focus = String(i); };
+  if (labelled) {
+    el.style.setProperty("--gr", `${Math.round(96 + 6.4 * Math.max(...panes.map((p) => (p.short || "").length)))}px`);
+    el.append(h("div", { class: "key" }, panes.map((p, i) => h("span", { style: { "--c": p.color }, "data-pane": String(i) }, h("i"), p.short || p.title))));
+    panesEl.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return;
+      const i = panes.findIndex((p) => { const r = p.el.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom; });
+      focus(i < 0 ? null : i);
+    });
+    panesEl.addEventListener("pointerleave", () => focus(null));
+  }
+
   // ---------------------------------------------------------------- strips
   const stripsEl = h("div", { class: "strips", tabindex: "0", role: "slider", "aria-label": "Motion time", "aria-valuemin": V0, "aria-valuemax": V1 });
   const playhead = h("div", { class: "playhead" });
@@ -333,7 +348,13 @@ function createStage(root, cfg) {
     const read = h("div", { class: "read" });
     const rows = sp.lines.map((ln) => {
       const v = h("span", { text: "–" });
-      read.append(h("div", { style: { "--c": ln.color }, title: ln.label }, h("i"), v));
+      const short = ln.short || panes[ln.pane]?.short;
+      const rowEl = h("div", { style: { "--c": ln.color }, "data-pane": ln.pane != null ? String(ln.pane) : null }, h("i"), short ? h("em", { text: short }) : null, v);
+      if (labelled && ln.pane != null) {
+        rowEl.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") focus(ln.pane); });
+        rowEl.addEventListener("pointerleave", () => focus(null));
+      }
+      read.append(rowEl);
       return v;
     });
     const row = h("div", { class: "strip" },
@@ -420,7 +441,7 @@ function createStage(root, cfg) {
         xs.push(tt); ys.push(clamp(arr[i], d0, d1));
       }
       svg.append(s("path", { class: `series ${ln.thin ? "thin" : ""}`, d: path(xs, ys, sx, sy), stroke: ln.color,
-        "stroke-dasharray": ln.dash || null }));
+        "stroke-dasharray": ln.dash || null, "data-pane": ln.pane != null ? String(ln.pane) : null }));
     }
   }
 
@@ -638,8 +659,8 @@ return { sample, createStage };
 
 // ---- src/js/hardware.js
 __m.hardware = (function () {
-// Real-robot section: every clip, grouped by body shift into sets that play side by side on one synchronised stage.
-// Numbers in the captions are computed from the logged 50 Hz series (docs/data/hw/NN.json).
+// Real-robot section: every clip of both robots, grouped by body shift into sets that play side by side on one
+// synchronised stage. Numbers in the captions are computed from the logged 50 Hz series (docs/data/hw, docs/data/x2).
 
 const { $, h, fx, COLORS, loadData } = __m.util;
 const { createStage } = __m.stage;
@@ -677,7 +698,7 @@ function minOver(d, key, a, b) {
   return Number.isFinite(m) ? m : null;
 }
 
-const verdict = (t) => (t.success ? "completed 12 s" : t.status === "aborted" ? `stopped at ${t.failTime.toFixed(2)} s` : `fell at ${t.failTime.toFixed(2)} s`);
+const verdict = (t) => (t.success ? `completed ${t.windowS || 12} s` : t.status === "aborted" ? `stopped at ${t.failTime.toFixed(2)} s` : `fell at ${t.failTime.toFixed(2)} s`);
 const armName = (t) => (t.arm === "original" ? "Original gains" : "ReTone");
 const rhoOf = (t) => { const m = t.cond.match(/(?:weak|fault):[a-z_]+:([\d.]+)/); return m ? +m[1] : null; };
 const softOf = (t) => { const m = t.cond.match(/soft:[a-z_]+:([\d.]+)/); return m ? +m[1] : null; };
@@ -692,13 +713,14 @@ function condText(t) {
     if ((k === "weak" || k === "fault") && +v < 1) parts.push(`${a === "all" ? "all joints" : a.replace("_", " ")} at ${pct(+v)}`);
     else if (k === "soft") parts.push(`gains\u00a0×\u00a0${v}`);
     else if (k === "lat") parts.push(`${a}\u00a0ms latency`);
+    else if (k === "payload") parts.push(`${a}\u00a0kg payload`);
   }
-  return parts.join(" + ") + (t.onset >= 0 ? ", from 3\u00a0s" : "");
+  return parts.join(" + ") + (t.onset >= 0 ? `, from ${t.onset}\u00a0s` : "");
 }
 
-// Every recorded clip, in the four groups of the lab session. A set plays side by side on one clock.
+// Every recorded clip, grouped by body shift. A set plays side by side on one clock.
 // `note` is the small text on the set button: the motion(s), or the tracker where it is not SuperMimic*.
-const GROUPS = [
+const G1_GROUPS = [
   { id: "weakR", t: "Weak right leg", leg: "R", sets: [
     { label: "Original vs ReTone", ids: ["03", "04"], kind: "mixed" },
     { label: "Original vs ReTone", ids: ["01", "02"], kind: "mixed" },
@@ -715,13 +737,42 @@ const GROUPS = [
   { id: "combo", t: "Combined shifts", leg: "legs", sets: [
     { label: "Fault + latency + soft gains", ids: ["22", "23"], kind: "combo" } ] },
 ];
+const X2_GROUPS = [
+  { id: "x-weak", t: "Whole-body weakness", leg: "legs", sets: [
+    { label: "80 / 60 % strength", ids: ["x01", "x02"], kind: "ladder" } ] },
+  { id: "x-fault", t: "Sudden fault", leg: "legs", sets: [
+    { label: "80 / 60 % strength from 6 s", ids: ["x03", "x04"], kind: "fault" } ] },
+  { id: "x-legs", t: "Weak legs", leg: "legs", sets: [
+    { label: "80 / 60 % strength", ids: ["x05", "x06"], kind: "ladder" } ] },
+  { id: "x-load", t: "Soft gains and payload", leg: "legs", sets: [
+    { label: "Soft gains · payload", ids: ["x07", "x08"], kind: "each", note: "walking" },
+    { label: "Payload with soft gains", ids: ["x09", "x10"], kind: "loaded", note: "deep squat" } ] },
+];
+const ROBOTS = [
+  { id: "g1", t: "Unitree G1", sub: "SuperMimic* and SONIC trackers", groups: G1_GROUPS },
+  { id: "x2", t: "AgiBot X2 Ultra", sub: "MorphMimic tracker", groups: X2_GROUPS },
+];
 
 function paneLabel(t, kind, full) {
   if (full) return condText(t);
   if (kind === "lat") return `${t.latencyMs} ms`;
   if (kind === "combo") return t.cond.includes("soft") ? "fault + latency + soft gains" : "fault + latency";
   const soft = softOf(t), rho = rhoOf(t);
-  return soft != null ? `gains × ${soft}` : rho != null ? pct(rho) : "";
+  const parts = [];
+  if (t.payloadKg) parts.push(`${t.payloadKg} kg payload`);
+  if (soft != null) parts.push(`gains × ${soft}`);
+  else if (rho != null) parts.push(kind === "fault" ? `${pct(rho)} from ${t.onset} s` : pct(rho));
+  return parts.join(" + ");
+}
+
+/** The few characters that name a clip within its set: on the clip's key and beside its readouts. */
+function shortLabel(t, kind, trials) {
+  if (trials.some((x) => x.arm === "original")) return t.arm === "original" ? "Original" : "ReTone";
+  if (kind === "lat") return `${t.latencyMs} ms`;
+  if (kind === "combo") return t.cond.includes("soft") ? "+ soft gains" : "fault + latency";
+  const soft = softOf(t), rho = rhoOf(t);
+  if (kind === "each" && t.payloadKg) return "payload";
+  return soft != null ? `gains × ${soft}` : rho != null ? pct(rho) : "ReTone";
 }
 
 function colorsFor(trials) {
@@ -738,8 +789,8 @@ function buildConfig(trials, teles, opt = {}) {
   const legTxt = leg === "R" ? "right leg" : "legs";
   const onset = Math.max(...trials.map((t) => t.onset));
   const panes = trials.map((t, i) => ({
-    id: t.id, title: `${armName(t)}${paneLabel(t, kind, opt.full) ? ` · ${paneLabel(t, kind, opt.full)}` : ""}`,
-    sub: opt.sub ? opt.sub[i] : `${t.trackerLabel} tracker · motion ${t.motion}`, color: cols[i], src: t.video, poster: t.poster, videoT0: t.videoT0, videoDur: t.videoDur,
+    id: t.id, short: shortLabel(t, kind, trials), title: `${armName(t)}${paneLabel(t, kind, opt.full) ? ` · ${paneLabel(t, kind, opt.full)}` : ""}`,
+    sub: opt.sub ? opt.sub[i] : `${t.trackerLabel} tracker · ${t.motionLabel || `motion ${t.motion}`}`, color: cols[i], src: t.video, poster: t.poster, videoT0: t.videoT0, videoDur: t.videoDur,
     stopT: t.success ? null : t.failTime, ok: t.success, verdict: verdict(t), tele: teles[i],
     gauge: { key: kKey, label: `${leg === "R" ? "R-leg" : "leg"} κ` },
   }));
@@ -754,7 +805,8 @@ function buildConfig(trials, teles, opt = {}) {
     lines: lines("eta"), fmt: (v) => `${v.toFixed(2)}×`, height: 72 };
   const strips = kind === "lat" ? [cmd, eta] : trials.some((t) => t.arm === "original") ? [cmd, del, tilt] : [cmd, del];
   const events = onset >= 0 ? [{ t: onset, label: "shift on" }] : [{ t: -2, label: "shift ramps in" }];
-  return { theme: "dark", aspect: "1 / 1", tRange: [-3, 12.5], videoRange: [-1, 12.5], panes, strips, events, loop: !!opt.loop, autoplay: !!opt.autoplay, ambient: !!opt.ambient,
+  const end = Math.max(...trials.map((t) => t.windowS || 12)) + 0.5;
+  return { theme: "dark", aspect: trials[0].robot === "x2" ? "3 / 2" : "1 / 1", wide: trials[0].robot === "x2", tRange: [-3, end], videoRange: [-1, end], panes, strips, events, loop: !!opt.loop, autoplay: !!opt.autoplay, ambient: !!opt.ambient,
     hint: opt.hint };
 }
 
@@ -774,36 +826,44 @@ async function initHero(HW) {
 }
 
 // ------------------------------------------------------------------------------------------------ real-robot section
-async function initHardware(HW) {
-  const by = Object.fromEntries(HW.trials.map((t) => [t.id, t]));
-  const stageEl = $("#hw-stage"), noteEl = $("#hw-note"), tabsEl = $("#hw-tabs"), setsEl = $("#hw-sets");
-  let stage = null, token = 0;
-  const cur = { g: 0, s: 0 };
+async function initHardware(HW, X2) {
+  const by = Object.fromEntries([...HW.trials, ...X2.trials].map((t) => [t.id, t]));
+  const stageEl = $("#hw-stage"), noteEl = $("#hw-note"), tabsEl = $("#hw-tabs"), setsEl = $("#hw-sets"), robotsEl = $("#hw-robots");
+  let stage = null, token = 0, tabBtns = [];
+  const cur = { r: 0, g: 0, s: 0 };
 
-  const tabBtns = GROUPS.map((g, gi) => {
-    const b = h("button", { type: "button", "aria-pressed": "false", onclick: () => show(gi, 0) }, h("span", { class: "t", text: g.t }));
-    tabsEl.append(b);
+  const robotBtns = ROBOTS.map((rb, ri) => {
+    const b = h("button", { type: "button", "aria-pressed": "false", onclick: () => show(ri, 0, 0) }, h("b", { text: rb.t }), h("small", { text: rb.sub }));
+    robotsEl.append(b);
     return b;
   });
 
+  function renderTabs() {
+    const groups = ROBOTS[cur.r].groups;
+    tabsEl.style.setProperty("--tabs", String(groups.length));
+    tabBtns = groups.map((g, gi) => h("button", { type: "button", "aria-pressed": String(gi === cur.g), onclick: () => show(cur.r, gi, 0) }, h("span", { class: "t", text: g.t })));
+    tabsEl.replaceChildren(...tabBtns);
+  }
+
   function renderSets() {
-    const g = GROUPS[cur.g];
+    const g = ROBOTS[cur.r].groups[cur.g];
     setsEl.replaceChildren(...g.sets.map((st, si) => {
       const motions = [...new Set(st.ids.map((x) => by[x].motion))];
-      return h("button", { type: "button", "aria-pressed": String(si === cur.s), onclick: () => show(cur.g, si) },
+      return h("button", { type: "button", "aria-pressed": String(si === cur.s), onclick: () => show(cur.r, cur.g, si) },
         st.label, h("small", { text: st.note || motions.join(" · ") }));
     }));
     setsEl.hidden = g.sets.length < 2;
   }
 
-  async function show(gi, si) {
+  async function show(ri, gi, si) {
     const my = ++token;
-    const g = GROUPS[gi], st = g.sets[si];
+    const g = ROBOTS[ri].groups[gi], st = g.sets[si];
     const trials = st.ids.map((x) => by[x]);
     const teles = await Promise.all(trials.map(tele));
     if (my !== token) return;
-    cur.g = gi; cur.s = si;
-    tabBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === gi)));
+    cur.r = ri; cur.g = gi; cur.s = si;
+    robotBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i === ri)));
+    renderTabs();
     renderSets();
     stage?.destroy();
     stage = createStage(stageEl, buildConfig(trials, teles, { leg: st.leg || g.leg, kind: st.kind, full: st.full }));
@@ -814,7 +874,7 @@ async function initHardware(HW) {
   function caption(g, st, trials, teles) {
     const leg = st.leg || g.leg;
     const kKey = leg === "R" ? "kR" : "kLegs", dKey = leg === "R" ? "dR" : "dLegs";
-    const win = (i, key) => meanOver(teles[i], key, 0, trials[i].success ? 12 : trials[i].failTime);
+    const win = (i, key) => meanOver(teles[i], key, 0, trials[i].success ? (trials[i].windowS || 12) : trials[i].failTime);
     const list = (arr) => (arr.length > 1 ? arr.slice(0, -1).join(", ") + " and " : "") + arr[arr.length - 1];
     const up = (x) => x.charAt(0).toUpperCase() + x.slice(1);
     const k = trials.map((_, i) => fx(win(i, kKey))), d = trials.map((_, i) => fx(win(i, dKey)));
@@ -829,6 +889,18 @@ async function initHardware(HW) {
     if (st.kind === "ladder") {
       return `${g.id === "soft" ? "The softer the gains" : "The weaker the actuators"}, the higher the command: ${list(k)}. Delivered stiffness: ${list(d)}.`;
     }
+    if (st.kind === "fault") {
+      const on = trials[0].onset, end = trials[0].windowS || 12;
+      const pre = trials.map((_, i) => fx(meanOver(teles[i], kKey, 0, on))), post = trials.map((_, i) => fx(meanOver(teles[i], kKey, on + 0.5, end)));
+      const dpost = trials.map((_, i) => fx(meanOver(teles[i], dKey, on + 0.5, end)));
+      return `At ${on} s, mid-stride, every actuator drops to ${list(trials.map((t) => pct(rhoOf(t))))}. The command goes from ${list(pre)} to ${list(post)}; delivered stiffness after the fault: ${list(dpost)}.`;
+    }
+    if (st.kind === "each") {
+      return `Gains × ${softOf(trials[0])}: ReTone commands ${k[0]} and delivers ${d[0]}. A ${trials[1].payloadKg} kg payload on the torso: it commands ${k[1]}.`;
+    }
+    if (st.kind === "loaded") {
+      return `A ${trials[0].payloadKg} kg payload on the torso and softer gains. The softer the gains, the higher the command: ${list(k)}. Delivered stiffness: ${list(d)}.`;
+    }
     if (st.kind === "same") {
       return `${up(condText(trials[0]))}, two motions. ReTone commands ${list(k)} on the ${part} and delivers ${list(d)}.`;
     }
@@ -841,7 +913,7 @@ async function initHardware(HW) {
     return `At 3 s every actuator drops to 60 % and 20 ms of latency appears; on the right the gains also soften to 60 %. Delivered stiffness falls to ${list(dmin)}, the command rises to ${list(post)}, and delivered stiffness recovers to ${list(dpost)}.`;
   }
 
-  await show(0, 0);
+  await show(0, 0, 0);
 }
 return { initHero, initHardware };
 })();
@@ -903,7 +975,7 @@ function config(sc, d) {
   const one = !!meta.oneSided;
   const kKey = one ? "kR" : "kLegs", dKey = one ? "dR" : "dLegs";
   const panes = sc.arms.map((a) => ({
-    id: a.arm, sim: true, color: ARM[a.arm].c, src: a.video, poster: a.poster, videoT0: a.videoT0, videoDur: a.videoDur,
+    id: a.arm, short: a.arm === "fixed" ? "Fixed" : a.arm === "original" ? "Original" : "ReTone", sim: true, color: ARM[a.arm].c, src: a.video, poster: a.poster, videoT0: a.videoT0, videoDur: a.videoDur,
     title: a.arm === "fixed" ? `Fixed ${sc.kappaFixed.toFixed(1)}× table` : a.arm === "original" ? "Original gains" : "ReTone",
     sub: a.arm === "fixed" ? `κ = ${sc.kappaFixed.toFixed(1)} on every joint` : a.arm === "original" ? "κ = 1" : "κ per joint",
     ok: a.success, verdict: verdict(a), stopT: a.status === "completed" ? null : a.stopTime, tele: d.arms[a.arm],
@@ -911,7 +983,7 @@ function config(sc, d) {
   }));
   const L = (key) => sc.arms.map((a, i) => ({ pane: i, key, color: ARM[a.arm].c, label: a.arm }));
   const kLines = [];
-  if (d.nominal) kLines.push({ tele: d.nominal, key: one ? "kLegs" : kKey, color: NOM, thin: true, dash: "2 3", label: "ReTone, no shift" });
+  if (d.nominal) kLines.push({ tele: d.nominal, key: one ? "kLegs" : kKey, color: NOM, thin: true, dash: "2 3", label: "ReTone, no shift", short: "no shift" });
   kLines.push(...L(kKey));
   const second = {
     delivered: { name: "Delivered stiffness", unit: `${one ? "weak leg" : "legs"}, after the shift`, scale: "log", domain: [0.25, 3.25], ticks: [0.5, 1, 2], tickFmt: (v) => `${v}×`, refs: [{ y: 1 }],
@@ -1393,8 +1465,8 @@ function chrome() {
 
 async function main() {
   chrome();
-  const [P, HW, SIM] = await Promise.all([loadData("data/paper.json"), loadData("data/hardware.json"), loadData("data/sim.json")]);
-  window.__data = { P, HW, SIM };
+  const [P, HW, SIM, X2] = await Promise.all([loadData("data/paper.json"), loadData("data/hardware.json"), loadData("data/sim.json"), loadData("data/x2.json")]);
+  window.__data = { P, HW, SIM, X2 };
   guard("hero", () => initHero(HW));
   whenVisible($("#dilemma"), () => guard("dilemma", () => initDilemma(P, SIM)));
   whenVisible($("#p1"), () => {
@@ -1402,7 +1474,7 @@ async function main() {
     guard("rule", () => initRule(P));
     guard("erase", () => initErase());
   });
-  whenVisible($("#robot"), () => guard("hardware", () => initHardware(HW)));
+  whenVisible($("#robot"), () => guard("hardware", () => initHardware(HW, X2)));
   whenVisible($("#bodyshift"), () => {
     guard("overview", () => initOverview(P));
     guard("table", () => initTable(P));
