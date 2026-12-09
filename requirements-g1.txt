@@ -1,0 +1,8 @@
+# Control laptop of the Unitree G1 (macOS arm64 or Linux), Python 3.10:
+# cyclonedds 0.10.2 (required by unitree_sdk2py) ships macOS arm64 wheels up to cp310.
+numpy<2
+torch>=2.2
+mujoco==3.3.7
+onnxruntime>=1.17
+cyclonedds==0.10.2
+pytest

@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "retone-deploy"
+version = "1.0.0"
+description = "ReTone: adaptive joint impedance beneath frozen humanoid motion trackers (simulation and real-robot deployment)"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = {text = "MIT"}
+dependencies = ["numpy<2", "mujoco==3.3.7", "onnxruntime>=1.17"]
+
+[project.optional-dependencies]
+# ReTone itself (the adapter is a small torch model that runs on the CPU)
+retone = ["torch>=2.2"]
+# Unitree G1 over DDS (also needs unitree_sdk2_python: scripts/setup_g1.sh installs it)
+g1 = ["torch>=2.2", "cyclonedds==0.10.2"]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://sorenshi.github.io/retone-project-page/"
+Repository = "https://github.com/SorenShi/retone"
+Models = "https://huggingface.co/SorenShi/ReTone"
+
+[project.scripts]
+retone-deploy = "retone_deploy.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["retone_deploy*"]
+
+[tool.setuptools.package-data]
+"retone_deploy.robots.x2" = ["model/*.xml", "model/LICENSE*"]

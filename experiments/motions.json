@@ -1,0 +1,22 @@
+{
+  "M01": {"file": "motions/M01_poolc_532__weishuai-108.npz", "start_frame": 199, "n_frames": 600, "sha256": "190412237b35c25bdea6c70f53cc131d65944f2dbace4400fc20a39610521b37"},
+  "M02": {"file": "motions/M02_poolc_561__weishuai-163.npz", "start_frame": 50, "n_frames": 600, "sha256": "1e77489d3127a773802c6fc834f1918d0e5fc1b9b21a8b2a9fb0e31d585b8279"},
+  "M03": {"file": "motions/M03_poolc_560__weishuai-162.npz", "start_frame": 175, "n_frames": 600, "sha256": "74aa55ae3a2cabf14b9900ff005e0f9a182c4da7164b0269ebde723c75ae4ef9"},
+  "M04": {"file": "motions/M04_poolc_396__wangjiong-020.npz", "start_frame": 0, "n_frames": 600, "sha256": "edf3a0055ec0417c0cdeeb2eb86e2bfd36dbab08902151fa9b36d1b9303adedd"},
+  "M05": {"file": "motions/M05_poolc_374__shunlin-128.npz", "start_frame": 275, "n_frames": 600, "sha256": "89df133480bbf026c5fb8ebbfadbb9bf0829089b565375ce4110665e413dd2e8"},
+  "M06": {"file": "motions/M06_poolc_064__RaisedLeftArm_RaisedLeftArm_SW.npz", "start_frame": 125, "n_frames": 600, "sha256": "f20ef69c81fef35f76b9dffbaafad62706543c46684716944743f16a347075fb"},
+  "M07": {"file": "motions/M07_poolc_022__DragRightLeg_DragRightLeg_SW.npz", "start_frame": 300, "n_frames": 600, "sha256": "b3b61c82ec32e8d0dfdf343e19cb617a99bf1a1fa7fb49ea79a384e84ee95fae"},
+  "M08": {"file": "motions/M08_poolc_420__wangjiong-058.npz", "start_frame": 250, "n_frames": 600, "sha256": "62b9929861e4c278f972008769cb9969b6f7feb4162ba5be0f25f13710865a6a"},
+  "M09": {"file": "motions/M09_poolc_521__weishuai-089.npz", "start_frame": 75, "n_frames": 600, "sha256": "db743998e9c5ec8352f079024027bc60570edb9fa26f197512b0421aec156172"},
+  "M10": {"file": "motions/M10_poolc_567__weishuai-181.npz", "start_frame": 400, "n_frames": 600, "sha256": "8b3c8d36a49a116a27e617513df3e4fdc42f4f5d1e4bab3e6dbc136b470baf22"},
+  "M11": {"file": "motions/M11_poolc_014__Cat_Cat_SW.npz", "start_frame": 375, "n_frames": 600, "sha256": "31f6da4de9c83ea6a28dec4a5bbe97785cc2092a062f369e3ddc0e6c8face321"},
+  "M12": {"file": "motions/M12_poolc_085__SwingArmsRound_SwingArmsRound_ID.npz", "start_frame": 10, "n_frames": 600, "sha256": "45e96e71fd8744c04f6414c580e9026f0b0330c60455ef172790b615efa70c34"},
+  "M13": {"file": "motions/M13_poolc_573__weishuai-190.npz", "start_frame": 325, "n_frames": 600, "sha256": "3012133441d0b8681b5ce2ab4ed52087ff5f3be4be8b86eec32a4ca70c3cbe6b"},
+  "M14": {"file": "motions/M14_poolc_052__Old_Old_FW.npz", "start_frame": 400, "n_frames": 600, "sha256": "96c62188afebe9505df899d1c7654551961f64a8a1d8da4a8c5d6f384f7f45ca"},
+  "M15": {"file": "motions/M15_poolc_418__wangjiong-055.npz", "start_frame": 6, "n_frames": 600, "sha256": "0a21c94fe41b517440c5db95f87aa87ad2ed142cfbb5c12047e457b9cda96fe4"},
+  "M16": {"file": "motions/M16_poolc_562__weishuai-164.npz", "start_frame": 50, "n_frames": 600, "sha256": "c5eaa07e0ffd2c4dacfc9062fa0ae53ee7c52292ec3af8451c852c1ad15533cf"},
+  "M17": {"file": "motions/M17_poolc_554__weishuai-147.npz", "start_frame": 5, "n_frames": 600, "sha256": "9e10aa73863d5b4a91cef6d796ac2930895a7b091c3230b4daa43a7ae91a12f0"},
+  "M18": {"file": "motions/M18_poolc_017__Crouched_Crouched_ID.npz", "start_frame": 200, "n_frames": 600, "sha256": "a01f98507a5b37947506ee446316780fc63f7910fcb7607fa1b5dadf3daed53e"},
+  "M19": {"file": "motions/M19_poolc_024__DuckFoot_DuckFoot_SW.npz", "start_frame": 325, "n_frames": 600, "sha256": "23fcdf31d42e309a58cf44b75bc74146416cedcaf5ba854ce29590d357385a34"},
+  "M20": {"file": "motions/M20_poolc_054__OnPhoneLeft_OnPhoneLeft_SW.npz", "start_frame": 350, "n_frames": 600, "sha256": "b6ecedaf21417fa515a1e6c35ae4cb372fb7d8fe34934f15a1661c11f6a826e6"}
+}

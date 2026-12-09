@@ -1,0 +1,9 @@
+# Control PC of the AgiBot X2 (Ubuntu 22.04, ROS 2 Humble, the system's Python 3.10).
+#   scripts/setup_x2_pc.sh installs these into .venv (created from /usr/bin/python3 with --system-site-packages,
+#   so that rclpy from /opt/ros/humble is importable by the bridge process).
+# The MorphMimic tracker needs onnxruntime; ReTone (--retone) also torch, which setup_x2_pc.sh installs as the CPU
+# build:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+numpy<2
+mujoco==3.3.7
+onnxruntime>=1.17
+pytest

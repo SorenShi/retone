@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+.python310/
+.conda310/
+# model weights, motions (scripts/fetch_assets.sh) and everything a run writes
+/assets/
+/logs/
+/logs_sim/
+/calib/
+# built on the X2 control PC (scripts/setup_x2_ros2.sh) and its machine-specific ROS environment
+/ros2_ws/
+/env_x2.sh
+/third_party/unitree_sdk2_python/
+MUJOCO_LOG.TXT
